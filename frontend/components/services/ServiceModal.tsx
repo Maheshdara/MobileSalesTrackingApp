@@ -16,6 +16,7 @@ interface ServiceModalProps {
     defaultPrice: number;
     defaultProfitPercentage: number;
     isActive: boolean;
+    isDefault: boolean;
   }) => void;
 }
 

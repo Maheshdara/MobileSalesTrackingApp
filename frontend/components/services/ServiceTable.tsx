@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { Pencil, Power, Trash2 } from 'lucide-react';
+import { Pencil, Power, Star, Trash2 } from 'lucide-react';
 import { ServiceItem } from '@/types';
 import { formatCurrency, formatDateDisplay } from '@/utils/format';
 
@@ -11,6 +11,7 @@ interface ServiceTableProps {
   loading?: boolean;
   onEdit: (service: ServiceItem) => void;
   onToggleStatus: (service: ServiceItem) => void;
+  onToggleDefault: (service: ServiceItem) => void;
   onDelete: (service: ServiceItem) => void;
 }
 
@@ -20,6 +21,7 @@ export function ServiceTable({
   loading,
   onEdit,
   onToggleStatus,
+  onToggleDefault,
   onDelete,
 }: ServiceTableProps) {
   if (loading) {
@@ -62,7 +64,15 @@ export function ServiceTable({
               return (
                 <tr key={service._id} className="hover:bg-slate-50/80">
                   <td className="px-4 py-3.5 font-medium text-slate-900">
-                    {service.name}
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span>{service.name}</span>
+                      {service.isDefault && (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-indigo-100 px-2 py-0.5 text-[11px] font-semibold text-indigo-700">
+                          <Star className="h-3 w-3 fill-indigo-600" />
+                          Default
+                        </span>
+                      )}
+                    </div>
                   </td>
                   <td className="whitespace-nowrap px-4 py-3.5 text-right font-semibold text-slate-800">
                     {formatCurrency(service.defaultPrice, currency)}
@@ -89,6 +99,26 @@ export function ServiceTable({
                   </td>
                   <td className="whitespace-nowrap px-4 py-3.5 text-right">
                     <div className="inline-flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => onToggleDefault(service)}
+                        className={`rounded-lg p-1.5 ${
+                          service.isDefault
+                            ? 'bg-indigo-50 text-indigo-600 hover:bg-indigo-100'
+                            : 'text-slate-400 hover:bg-indigo-50 hover:text-indigo-600'
+                        }`}
+                        title={
+                          service.isDefault
+                            ? 'Remove as default service'
+                            : 'Set as default service for new sales'
+                        }
+                      >
+                        <Star
+                          className={`h-4 w-4 ${
+                            service.isDefault ? 'fill-indigo-600' : ''
+                          }`}
+                        />
+                      </button>
                       <button
                         type="button"
                         onClick={() => onEdit(service)}

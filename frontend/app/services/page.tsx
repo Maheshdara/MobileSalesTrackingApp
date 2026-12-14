@@ -54,6 +54,7 @@ export default function ServicesPage() {
     defaultPrice: number;
     defaultProfitPercentage: number;
     isActive: boolean;
+    isDefault: boolean;
   }) => {
     try {
       setSubmitting(true);
@@ -83,6 +84,20 @@ export default function ServicesPage() {
       loadServices();
     } catch (error) {
       toast.error(extractApiError(error, 'Failed to update status'));
+    }
+  };
+
+  const handleToggleDefault = async (service: ServiceItem) => {
+    try {
+      await serviceApi.setDefault(service._id);
+      toast.success(
+        service.isDefault
+          ? `${service.name} removed as default service`
+          : `${service.name} set as default service`
+      );
+      loadServices();
+    } catch (error) {
+      toast.error(extractApiError(error, 'Failed to set default service'));
     }
   };
 
@@ -134,6 +149,7 @@ export default function ServicesPage() {
           loading={loading}
           onEdit={handleOpenEdit}
           onToggleStatus={handleToggleStatus}
+          onToggleDefault={handleToggleDefault}
           onDelete={handleDelete}
         />
       </div>

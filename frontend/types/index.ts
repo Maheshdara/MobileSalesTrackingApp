@@ -25,6 +25,7 @@ export interface ServiceItem {
   defaultPrice: number;
   defaultProfitPercentage: number;
   isActive: boolean;
+  isDefault?: boolean;
   salesCount?: number;
   createdAt: string;
   updatedAt: string;

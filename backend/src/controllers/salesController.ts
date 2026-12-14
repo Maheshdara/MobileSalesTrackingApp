@@ -92,3 +92,23 @@ export const deleteSale = async (
     next(error);
   }
 };
+
+export const bulkDeleteSales = async (
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> => {
+  try {
+    const { ids } = req.body as { ids: string[] };
+    const result = await salesService.bulkDeleteSales(ids);
+    res.json({
+      success: true,
+      message: `${result.deletedCount} sales ${
+        result.deletedCount === 1 ? 'entry' : 'entries'
+      } deleted successfully`,
+      data: result,
+    });
+  } catch (error) {
+    next(error);
+  }
+};

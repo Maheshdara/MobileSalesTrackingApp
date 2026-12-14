@@ -5,6 +5,7 @@ import {
   getActiveServices,
   updateService,
   updateServiceStatus,
+  setDefaultService,
   deleteService,
 } from '../controllers/serviceController';
 import { protect } from '../middleware/authMiddleware';
@@ -28,6 +29,7 @@ router.patch(
   validateBody(updateServiceStatusSchema),
   updateServiceStatus
 );
+router.patch('/:id/default', setDefaultService);
 router.delete('/:id', deleteService);
 
 export default router;

@@ -210,3 +210,18 @@ export const deleteSale = async (id: string): Promise<void> => {
     throw new AppError('Sales entry not found', 404);
   }
 };
+
+export const bulkDeleteSales = async (
+  ids: string[]
+): Promise<{ deletedCount: number }> => {
+  const validObjectIds = ids
+    .filter((id) => mongoose.Types.ObjectId.isValid(id))
+    .map((id) => new mongoose.Types.ObjectId(id));
+
+  if (validObjectIds.length === 0) {
+    throw new AppError('No valid sales IDs provided', 400);
+  }
+
+  const result = await Sale.deleteMany({ _id: { $in: validObjectIds } });
+  return { deletedCount: result.deletedCount ?? 0 };
+};

@@ -32,10 +32,19 @@ interface EditSaleModalProps {
 }
 
 const calcProfit = (amtStr: string, pctStr: string): string => {
+  if (amtStr.trim() === '') return '';
   const amt = Number(amtStr);
-  const pct = Number(pctStr);
-  if (Number.isNaN(amt) || Number.isNaN(pct)) return '0';
+  const pct = Number(pctStr || '0');
+  if (Number.isNaN(amt) || Number.isNaN(pct)) return '';
   return String(Math.round(((amt * pct) / 100) * 100) / 100);
+};
+
+const calcProfitPct = (amtStr: string, profitAmtStr: string): string => {
+  if (profitAmtStr.trim() === '') return '0';
+  const amt = Number(amtStr);
+  const profitAmt = Number(profitAmtStr);
+  if (Number.isNaN(amt) || amt <= 0 || Number.isNaN(profitAmt)) return '0';
+  return String(Math.round(((profitAmt / amt) * 100) * 100) / 100);
 };
 
 export function EditSaleModal({
@@ -76,7 +85,7 @@ export function EditSaleModal({
     setServiceId(nextServiceId);
     const svc = services.find((s) => s._id === nextServiceId);
     if (svc) {
-      const nextAmt = String(svc.defaultPrice);
+      const nextAmt = svc.defaultPrice > 0 ? String(svc.defaultPrice) : '';
       const nextPct = String(svc.defaultProfitPercentage ?? 0);
       setAmount(nextAmt);
       setProfitPercentage(nextPct);
@@ -94,12 +103,18 @@ export function EditSaleModal({
     setProfitAmount(calcProfit(amount, nextPct));
   };
 
+  const handleProfitAmtChange = (nextProfitAmt: string) => {
+    setProfitAmount(nextProfitAmt);
+    setProfitPercentage(calcProfitPct(amount, nextProfitAmt));
+  };
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const numericAmount = Number(amount);
-    const numericPct = Number(profitPercentage);
-    const numericProfit = Number(profitAmount);
+    const numericPct = Number(profitPercentage || '0');
+    const numericProfit = Number(profitAmount || '0');
     if (
+      amount.trim() === '' ||
       Number.isNaN(numericAmount) ||
       numericAmount < 0 ||
       Number.isNaN(numericPct) ||
@@ -197,7 +212,6 @@ export function EditSaleModal({
               <input
                 type="number"
                 min="0"
-                max="100"
                 step="any"
                 value={profitPercentage}
                 onChange={(e) => handleProfitPctChange(e.target.value)}
@@ -215,7 +229,7 @@ export function EditSaleModal({
                 min="0"
                 step="any"
                 value={profitAmount}
-                onChange={(e) => setProfitAmount(e.target.value)}
+                onChange={(e) => handleProfitAmtChange(e.target.value)}
                 className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-emerald-800 outline-none focus:border-emerald-500"
                 required
               />

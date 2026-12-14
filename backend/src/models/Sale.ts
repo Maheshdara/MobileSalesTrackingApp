@@ -48,7 +48,6 @@ const saleSchema = new Schema<ISale>(
       type: Number,
       default: 0,
       min: [0, 'Profit percentage cannot be negative'],
-      max: [100, 'Profit percentage cannot exceed 100%'],
     },
     profitAmount: {
       type: Number,

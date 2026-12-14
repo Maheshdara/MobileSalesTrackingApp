@@ -9,20 +9,30 @@ export const createService = async (
   next: NextFunction
 ): Promise<void> => {
   try {
-    const { name, defaultPrice, defaultProfitPercentage, isActive } = req.body;
+    const { name, defaultPrice, defaultProfitPercentage, isActive, isDefault } =
+      req.body;
     const existing = await Service.findOne({
-      name: { $regex: `^${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, $options: 'i' },
+      name: {
+        $regex: `^${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`,
+        $options: 'i',
+      },
     });
 
     if (existing) {
       throw new AppError('A service with this name already exists', 409);
     }
 
+    const activeFlag = isDefault ? true : isActive ?? true;
+    if (isDefault) {
+      await Service.updateMany({}, { isDefault: false });
+    }
+
     const service = await Service.create({
       name,
       defaultPrice,
       defaultProfitPercentage: defaultProfitPercentage ?? 0,
-      isActive: isActive ?? true,
+      isActive: activeFlag,
+      isDefault: Boolean(isDefault),
     });
 
     res.status(201).json({
@@ -41,9 +51,10 @@ export const getAllServices = async (
   next: NextFunction
 ): Promise<void> => {
   try {
-    const services = await Service.find().sort({ createdAt: -1 }).lean();
+    const services = await Service.find()
+      .sort({ isDefault: -1, createdAt: -1 })
+      .lean();
 
-    // Attach sales count per service so UI knows which can be deleted vs deactivated
     const usageCounts = await Sale.aggregate([
       { $group: { _id: '$serviceId', salesCount: { $sum: 1 } } },
     ]);
@@ -53,6 +64,7 @@ export const getAllServices = async (
 
     const enriched = services.map((s) => ({
       ...s,
+      isDefault: Boolean(s.isDefault),
       salesCount: usageMap.get(s._id.toString()) ?? 0,
     }));
 
@@ -72,12 +84,12 @@ export const getActiveServices = async (
 ): Promise<void> => {
   try {
     const services = await Service.find({ isActive: true })
-      .sort({ name: 1 })
+      .sort({ isDefault: -1, name: 1 })
       .lean();
 
     res.json({
       success: true,
-      data: services,
+      data: services.map((s) => ({ ...s, isDefault: Boolean(s.isDefault) })),
     });
   } catch (error) {
     next(error);
@@ -91,22 +103,34 @@ export const updateService = async (
 ): Promise<void> => {
   try {
     const { id } = req.params;
-    const { name, defaultPrice, defaultProfitPercentage, isActive } = req.body;
+    const { name, defaultPrice, defaultProfitPercentage, isActive, isDefault } =
+      req.body;
 
     const duplicate = await Service.findOne({
-      name: { $regex: `^${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, $options: 'i' },
+      name: {
+        $regex: `^${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`,
+        $options: 'i',
+      },
       _id: { $ne: id },
     });
     if (duplicate) {
       throw new AppError('Another service with this name already exists', 409);
     }
 
+    const nextIsDefault = isActive === false ? false : Boolean(isDefault);
+    if (nextIsDefault) {
+      await Service.updateMany({ _id: { $ne: id } }, { isDefault: false });
+    }
+
     const updatePayload: Record<string, unknown> = {
       name,
       defaultPrice,
       defaultProfitPercentage: defaultProfitPercentage ?? 0,
+      isDefault: nextIsDefault,
     };
-    if (typeof isActive === 'boolean') {
+    if (nextIsDefault) {
+      updatePayload.isActive = true;
+    } else if (typeof isActive === 'boolean') {
       updatePayload.isActive = isActive;
     }
 
@@ -138,11 +162,14 @@ export const updateServiceStatus = async (
     const { id } = req.params;
     const { isActive } = req.body;
 
-    const service = await Service.findByIdAndUpdate(
-      id,
-      { isActive },
-      { new: true }
-    );
+    const updateFields: Record<string, unknown> = { isActive };
+    if (!isActive) {
+      updateFields.isDefault = false;
+    }
+
+    const service = await Service.findByIdAndUpdate(id, updateFields, {
+      new: true,
+    });
 
     if (!service) {
       throw new AppError('Service not found', 404);
@@ -152,6 +179,39 @@ export const updateServiceStatus = async (
       success: true,
       message: `Service ${isActive ? 'activated' : 'deactivated'} successfully`,
       data: service,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const setDefaultService = async (
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> => {
+  try {
+    const { id } = req.params;
+    const target = await Service.findById(id);
+
+    if (!target) {
+      throw new AppError('Service not found', 404);
+    }
+
+    const nextDefault = !target.isDefault;
+    if (nextDefault) {
+      await Service.updateMany({ _id: { $ne: id } }, { isDefault: false });
+      target.isActive = true;
+    }
+    target.isDefault = nextDefault;
+    await target.save();
+
+    res.json({
+      success: true,
+      message: nextDefault
+        ? `${target.name} set as default service for new sales`
+        : `${target.name} removed as default service`,
+      data: target,
     });
   } catch (error) {
     next(error);

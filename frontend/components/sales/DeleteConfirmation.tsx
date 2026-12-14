@@ -7,6 +7,7 @@ import { formatCurrency, formatDateDisplay } from '@/utils/format';
 
 interface DeleteConfirmationProps {
   sale: SaleItem | null;
+  bulkCount?: number;
   currency: string;
   deleting?: boolean;
   onCancel: () => void;
@@ -15,12 +16,14 @@ interface DeleteConfirmationProps {
 
 export function DeleteConfirmation({
   sale,
+  bulkCount = 0,
   currency,
   deleting,
   onCancel,
   onConfirm,
 }: DeleteConfirmationProps) {
-  if (!sale) return null;
+  const isBulk = !sale && bulkCount > 0;
+  if (!sale && !isBulk) return null;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4 backdrop-blur-xs">
@@ -32,7 +35,11 @@ export function DeleteConfirmation({
             </div>
             <div>
               <h3 className="text-base font-semibold text-slate-900">
-                Delete Sales Entry
+                {isBulk
+                  ? `Delete ${bulkCount} Selected ${
+                      bulkCount === 1 ? 'Entry' : 'Entries'
+                    }`
+                  : 'Delete Sales Entry'}
               </h3>
               <p className="text-xs text-slate-500">
                 This action cannot be undone.
@@ -48,22 +55,32 @@ export function DeleteConfirmation({
           </button>
         </div>
 
-        <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-sm text-slate-700">
-          <p>
-            <strong>Service:</strong> {sale.serviceName}
-          </p>
-          <p>
-            <strong>Amount:</strong> {formatCurrency(sale.amount, currency)}
-          </p>
-          <p>
-            <strong>Date:</strong> {formatDateDisplay(sale.saleDate)}
-          </p>
-          {sale.customerName && (
-            <p>
-              <strong>Customer:</strong> {sale.customerName}
-            </p>
-          )}
-        </div>
+        {isBulk ? (
+          <div className="mt-4 rounded-xl border border-rose-200 bg-rose-50/70 p-3.5 text-sm text-rose-900">
+            Are you sure you want to permanently delete{' '}
+            <strong>{bulkCount}</strong> selected sales{' '}
+            {bulkCount === 1 ? 'entry' : 'entries'}?
+          </div>
+        ) : (
+          sale && (
+            <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-sm text-slate-700">
+              <p>
+                <strong>Service:</strong> {sale.serviceName}
+              </p>
+              <p>
+                <strong>Amount:</strong> {formatCurrency(sale.amount, currency)}
+              </p>
+              <p>
+                <strong>Date:</strong> {formatDateDisplay(sale.saleDate)}
+              </p>
+              {sale.customerName && (
+                <p>
+                  <strong>Customer:</strong> {sale.customerName}
+                </p>
+              )}
+            </div>
+          )
+        )}
 
         <div className="mt-5 flex justify-end gap-2.5">
           <button
@@ -80,7 +97,11 @@ export function DeleteConfirmation({
             disabled={deleting}
             className="rounded-lg bg-rose-600 px-4 py-2 text-sm font-semibold text-white hover:bg-rose-700 disabled:opacity-60"
           >
-            {deleting ? 'Deleting...' : 'Delete Entry'}
+            {deleting
+              ? 'Deleting...'
+              : isBulk
+              ? `Delete All (${bulkCount})`
+              : 'Delete Entry'}
           </button>
         </div>
       </div>

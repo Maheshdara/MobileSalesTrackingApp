@@ -12,6 +12,7 @@ export const createServiceSchema = z.object({
     .optional()
     .default(0),
   isActive: z.boolean().optional(),
+  isDefault: z.boolean().optional().default(false),
 });
 
 export const updateServiceSchema = z.object({
@@ -26,6 +27,7 @@ export const updateServiceSchema = z.object({
     .optional()
     .default(0),
   isActive: z.boolean().optional(),
+  isDefault: z.boolean().optional().default(false),
 });
 
 export const updateServiceStatusSchema = z.object({

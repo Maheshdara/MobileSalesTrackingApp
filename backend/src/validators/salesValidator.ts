@@ -6,7 +6,6 @@ export const createSaleSchema = z.object({
   profitPercentage: z.coerce
     .number()
     .min(0, 'Profit percentage cannot be negative')
-    .max(100, 'Profit percentage cannot exceed 100%')
     .optional(),
   profitAmount: z.coerce
     .number()
@@ -25,7 +24,6 @@ export const updateSaleSchema = z.object({
   profitPercentage: z.coerce
     .number()
     .min(0, 'Profit percentage cannot be negative')
-    .max(100, 'Profit percentage cannot exceed 100%')
     .optional(),
   profitAmount: z.coerce
     .number()
@@ -36,4 +34,10 @@ export const updateSaleSchema = z.object({
   customerPhone: z.string().trim().optional().default(''),
   remarks: z.string().trim().optional().default(''),
   paymentDetails: z.string().trim().optional().default(''),
+});
+
+export const bulkDeleteSalesSchema = z.object({
+  ids: z
+    .array(z.string().trim().min(1))
+    .min(1, 'Please select at least one sales entry to delete'),
 });

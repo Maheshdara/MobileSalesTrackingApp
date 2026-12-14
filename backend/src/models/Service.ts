@@ -5,6 +5,7 @@ export interface IService extends Document {
   defaultPrice: number;
   defaultProfitPercentage: number;
   isActive: boolean;
+  isDefault: boolean;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -31,6 +32,10 @@ const serviceSchema = new Schema<IService>(
     isActive: {
       type: Boolean,
       default: true,
+    },
+    isDefault: {
+      type: Boolean,
+      default: false,
     },
   },
   {

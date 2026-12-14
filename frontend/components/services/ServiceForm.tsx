@@ -15,6 +15,7 @@ const serviceSchema = z.object({
     .min(0, 'Default profit percentage cannot be negative')
     .max(100, 'Default profit percentage cannot exceed 100%'),
   isActive: z.boolean(),
+  isDefault: z.boolean(),
 });
 
 interface ServiceFormProps {
@@ -27,6 +28,7 @@ interface ServiceFormProps {
     defaultPrice: number;
     defaultProfitPercentage: number;
     isActive: boolean;
+    isDefault: boolean;
   }) => void;
 }
 
@@ -41,6 +43,7 @@ export function ServiceForm({
   const [defaultPrice, setDefaultPrice] = useState('');
   const [defaultProfitPercentage, setDefaultProfitPercentage] = useState('0');
   const [isActive, setIsActive] = useState(true);
+  const [isDefault, setIsDefault] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -51,11 +54,13 @@ export function ServiceForm({
         String(initialData.defaultProfitPercentage ?? 0)
       );
       setIsActive(initialData.isActive);
+      setIsDefault(Boolean(initialData.isDefault));
     } else {
       setName('');
       setDefaultPrice('');
       setDefaultProfitPercentage('15');
       setIsActive(true);
+      setIsDefault(false);
     }
     setError(null);
   }, [initialData]);
@@ -78,7 +83,8 @@ export function ServiceForm({
       name,
       defaultPrice,
       defaultProfitPercentage,
-      isActive,
+      isActive: isDefault ? true : isActive,
+      isDefault,
     });
 
     if (!parsed.success) {
@@ -147,15 +153,40 @@ export function ServiceForm({
         </div>
       </div>
 
-      <label className="flex items-center gap-2.5 text-sm text-slate-700">
-        <input
-          type="checkbox"
-          checked={isActive}
-          onChange={(e) => setIsActive(e.target.checked)}
-          className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
-        />
-        <span>Active (available in sales entry dropdown)</span>
-      </label>
+      <div className="space-y-2.5 rounded-lg border border-slate-200 bg-slate-50/70 p-3">
+        <label className="flex items-center gap-2.5 text-sm text-slate-700">
+          <input
+            type="checkbox"
+            checked={isActive}
+            onChange={(e) => {
+              const checked = e.target.checked;
+              setIsActive(checked);
+              if (!checked) setIsDefault(false);
+            }}
+            className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+          />
+          <span>Active (available in sales entry dropdown)</span>
+        </label>
+
+        <label className="flex items-center gap-2.5 text-sm text-slate-700">
+          <input
+            type="checkbox"
+            checked={isDefault}
+            onChange={(e) => {
+              const checked = e.target.checked;
+              setIsDefault(checked);
+              if (checked) setIsActive(true);
+            }}
+            className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+          />
+          <span>
+            Set as Default Service{' '}
+            <span className="text-xs text-slate-500">
+              (auto-selected on Record New Sale)
+            </span>
+          </span>
+        </label>
+      </div>
 
       <div className="flex justify-end gap-2.5 pt-2">
         <button

@@ -4,7 +4,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import toast from 'react-hot-toast';
-import { Plus, IndianRupee, TrendingUp, Printer } from 'lucide-react';
+import { Plus, IndianRupee, TrendingUp, Printer, Trash2 } from 'lucide-react';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { SalesFilters } from '@/components/sales/SalesFilters';
 import { SalesTable } from '@/components/sales/SalesTable';
@@ -48,6 +48,7 @@ export default function SalesHistoryPage() {
   const [savingEdit, setSavingEdit] = useState(false);
 
   const [deletingSale, setDeletingSale] = useState<SaleItem | null>(null);
+  const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
 
   useEffect(() => {
@@ -148,18 +149,41 @@ export default function SalesHistoryPage() {
   };
 
   const handleConfirmDelete = async () => {
-    if (!deletingSale) return;
-    try {
-      setConfirmingDelete(true);
-      await salesApi.remove(deletingSale._id);
-      toast.success('Sales entry deleted');
-      setSelectedIds((prev) => prev.filter((id) => id !== deletingSale._id));
-      setDeletingSale(null);
-      fetchSales();
-    } catch (error) {
-      toast.error(extractApiError(error, 'Failed to delete sales entry'));
-    } finally {
-      setConfirmingDelete(false);
+    if (deletingSale) {
+      try {
+        setConfirmingDelete(true);
+        await salesApi.remove(deletingSale._id);
+        toast.success('Sales entry deleted');
+        setSelectedIds((prev) => prev.filter((id) => id !== deletingSale._id));
+        setDeletingSale(null);
+        fetchSales();
+      } catch (error) {
+        toast.error(extractApiError(error, 'Failed to delete sales entry'));
+      } finally {
+        setConfirmingDelete(false);
+      }
+      return;
+    }
+
+    if (bulkDeleteOpen && selectedIds.length > 0) {
+      try {
+        setConfirmingDelete(true);
+        const res = await salesApi.bulkRemove(selectedIds);
+        toast.success(
+          `${res.deletedCount} sales ${
+            res.deletedCount === 1 ? 'entry' : 'entries'
+          } deleted`
+        );
+        setSelectedIds([]);
+        setBulkDeleteOpen(false);
+        fetchSales();
+      } catch (error) {
+        toast.error(
+          extractApiError(error, 'Failed to delete selected sales entries')
+        );
+      } finally {
+        setConfirmingDelete(false);
+      }
     }
   };
 
@@ -202,14 +226,24 @@ export default function SalesHistoryPage() {
 
           <div className="flex flex-wrap items-center gap-2">
             {selectedIds.length > 0 && (
-              <button
-                type="button"
-                onClick={handleGenerateMultiInvoice}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-sky-600 px-3.5 py-2 text-sm font-semibold text-white hover:bg-sky-700"
-              >
-                <Printer className="h-4 w-4" />
-                Generate Invoice ({selectedIds.length})
-              </button>
+              <>
+                <button
+                  type="button"
+                  onClick={() => setBulkDeleteOpen(true)}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-rose-600 px-3.5 py-2 text-sm font-semibold text-white hover:bg-rose-700"
+                >
+                  <Trash2 className="h-4 w-4" />
+                  Delete Selected ({selectedIds.length})
+                </button>
+                <button
+                  type="button"
+                  onClick={handleGenerateMultiInvoice}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-sky-600 px-3.5 py-2 text-sm font-semibold text-white hover:bg-sky-700"
+                >
+                  <Printer className="h-4 w-4" />
+                  Generate Invoice ({selectedIds.length})
+                </button>
+              </>
             )}
             <Link
               href="/sales/new"
@@ -278,9 +312,13 @@ export default function SalesHistoryPage() {
 
       <DeleteConfirmation
         sale={deletingSale}
+        bulkCount={bulkDeleteOpen ? selectedIds.length : 0}
         currency={currency}
         deleting={confirmingDelete}
-        onCancel={() => setDeletingSale(null)}
+        onCancel={() => {
+          setDeletingSale(null);
+          setBulkDeleteOpen(false);
+        }}
         onConfirm={handleConfirmDelete}
       />
     </AppLayout>

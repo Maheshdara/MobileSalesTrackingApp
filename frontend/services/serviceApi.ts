@@ -6,6 +6,7 @@ export interface ServicePayload {
   defaultPrice: number;
   defaultProfitPercentage: number;
   isActive?: boolean;
+  isDefault?: boolean;
 }
 
 export const serviceApi = {
@@ -39,6 +40,13 @@ export const serviceApi = {
     const res = await api.patch<ApiResponse<ServiceItem>>(
       `/services/${id}/status`,
       { isActive }
+    );
+    return res.data.data;
+  },
+
+  setDefault: async (id: string): Promise<ServiceItem> => {
+    const res = await api.patch<ApiResponse<ServiceItem>>(
+      `/services/${id}/default`
     );
     return res.data.data;
   },

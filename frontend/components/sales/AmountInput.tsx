@@ -29,7 +29,7 @@ export function AmountInput({
         >
           Sales Amount <span className="text-rose-500">*</span>
         </label>
-        {defaultPrice !== undefined && (
+        {defaultPrice !== undefined && defaultPrice > 0 && (
           <span className="text-xs text-slate-500">
             Default: {symbol}
             {defaultPrice.toLocaleString('en-IN')}
@@ -47,7 +47,7 @@ export function AmountInput({
           step="any"
           value={value}
           onChange={(e) => onChange(e.target.value)}
-          placeholder="0"
+          placeholder="Enter amount"
           className="w-full rounded-lg border border-slate-300 bg-white py-2.5 pr-3.5 pl-9 text-sm font-medium text-slate-900 outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20"
         />
       </div>
