@@ -4,7 +4,11 @@ import React from 'react';
 import Link from 'next/link';
 import { Pencil, Trash2, Printer } from 'lucide-react';
 import { SaleItem } from '@/types';
-import { formatCurrency, formatDateDisplay } from '@/utils/format';
+import {
+  formatCurrency,
+  formatDateDisplay,
+  formatTimeIST,
+} from '@/utils/format';
 
 interface SalesTableProps {
   sales: SaleItem[];
@@ -66,7 +70,7 @@ export function SalesTable({
                   aria-label="Select all rows"
                 />
               </th>
-              <th className="px-4 py-3.5">Date</th>
+              <th className="px-4 py-3.5">Date &amp; Time (IST)</th>
               <th className="px-4 py-3.5">Service</th>
               <th className="px-4 py-3.5">Customer</th>
               <th className="px-4 py-3.5 text-right">Sales Amount</th>
@@ -95,7 +99,12 @@ export function SalesTable({
                     />
                   </td>
                   <td className="whitespace-nowrap px-4 py-3.5 text-slate-700">
-                    {formatDateDisplay(sale.saleDate)}
+                    <div className="font-medium text-slate-900">
+                      {formatDateDisplay(sale.saleDate)}
+                    </div>
+                    <div className="text-xs text-slate-500">
+                      {formatTimeIST(sale.createdAt)}
+                    </div>
                   </td>
                   <td className="px-4 py-3.5 font-medium text-slate-900">
                     {sale.serviceName}

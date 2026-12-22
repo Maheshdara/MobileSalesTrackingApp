@@ -47,6 +47,19 @@ export const formatDateDisplay = (dateStr: string): string => {
   return `${day}-${month}-${year}`;
 };
 
+export const formatTimeIST = (dateStr: string): string => {
+  if (!dateStr) return '-';
+  const d = new Date(dateStr);
+  if (Number.isNaN(d.getTime())) return '-';
+  const formatted = new Intl.DateTimeFormat('en-IN', {
+    timeZone: 'Asia/Kolkata',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: true,
+  }).format(d);
+  return `${formatted.toUpperCase()}`;
+};
+
 export const toInputDateValue = (dateInput?: string | Date): string => {
   const d = dateInput ? new Date(dateInput) : new Date();
   if (Number.isNaN(d.getTime())) return '';
