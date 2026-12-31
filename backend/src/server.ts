@@ -1,7 +1,7 @@
 import dotenv from 'dotenv';
 dotenv.config();
 
-import express from 'express';
+import express, { Request, Response, NextFunction } from 'express';
 import cors from 'cors';
 import cookieParser from 'cookie-parser';
 import { connectDatabase } from './config/database';
@@ -40,27 +40,56 @@ app.use(
 app.use(express.json());
 app.use(cookieParser());
 
+let seededPromise: Promise<void> | null = null;
+const ensureDbReady = async (
+  _req: Request,
+  _res: Response,
+  next: NextFunction
+): Promise<void> => {
+  try {
+    await connectDatabase();
+    if (!seededPromise) {
+      seededPromise = seedInitialData().catch((err) => {
+        seededPromise = null;
+        throw err;
+      });
+    }
+    await seededPromise;
+    next();
+  } catch (error) {
+    next(error);
+  }
+};
+
 app.get('/api/health', (_req, res) => {
   res.json({ success: true, message: 'Sales Tracker API is running' });
 });
 
-app.use('/api/auth', authRoutes);
-app.use('/api/users', userRoutes);
-app.use('/api/services', serviceRoutes);
-app.use('/api/sales', salesRoutes);
-app.use('/api/dashboard', dashboardRoutes);
-app.use('/api/reports', reportRoutes);
+app.get('/', (_req, res) => {
+  res.json({ success: true, message: 'Mobile Sales Tracker API' });
+});
+
+app.use('/api/auth', ensureDbReady, authRoutes);
+app.use('/api/users', ensureDbReady, userRoutes);
+app.use('/api/services', ensureDbReady, serviceRoutes);
+app.use('/api/sales', ensureDbReady, salesRoutes);
+app.use('/api/dashboard', ensureDbReady, dashboardRoutes);
+app.use('/api/reports', ensureDbReady, reportRoutes);
 
 app.use(notFoundHandler);
 app.use(errorHandler);
 
-const startServer = async () => {
-  await connectDatabase();
-  await seedInitialData();
+if (!process.env.VERCEL) {
+  const startServer = async () => {
+    await connectDatabase();
+    await seedInitialData();
 
-  app.listen(PORT, () => {
-    console.log(`Backend API server running on http://localhost:${PORT}`);
-  });
-};
+    app.listen(PORT, () => {
+      console.log(`Backend API server running on http://localhost:${PORT}`);
+    });
+  };
 
-startServer();
+  startServer();
+}
+
+export default app;

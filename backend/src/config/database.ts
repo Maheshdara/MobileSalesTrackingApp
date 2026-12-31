@@ -1,6 +1,12 @@
 import mongoose from 'mongoose';
 
+let connectionPromise: Promise<typeof mongoose> | null = null;
+
 export const connectDatabase = async (): Promise<void> => {
+  if (mongoose.connection.readyState === 1) {
+    return;
+  }
+
   const mongoUri = process.env.MONGODB_URI;
 
   if (!mongoUri) {
@@ -8,10 +14,19 @@ export const connectDatabase = async (): Promise<void> => {
   }
 
   try {
-    const conn = await mongoose.connect(mongoUri);
-    console.log(`MongoDB connected: ${conn.connection.host}/${conn.connection.name}`);
+    if (!connectionPromise) {
+      connectionPromise = mongoose.connect(mongoUri);
+    }
+    const conn = await connectionPromise;
+    console.log(
+      `MongoDB connected: ${conn.connection.host}/${conn.connection.name}`
+    );
   } catch (error) {
+    connectionPromise = null;
     console.error('MongoDB connection error:', error);
-    process.exit(1);
+    if (!process.env.VERCEL) {
+      process.exit(1);
+    }
+    throw error;
   }
 };
